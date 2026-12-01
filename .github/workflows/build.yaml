@@ -254,6 +254,10 @@ jobs:
       - lintian
     runs-on: ubuntu-latest
     environment: package
+    permissions:
+      contents: read
+      # OIDC token for AWS: the role trusts only this repo's "package" environment
+      id-token: write
     env:
       # mina's signed repo; apt checks it with the key mina's own packages are
       # signed with, so it needs no [trusted=yes]
@@ -266,12 +270,18 @@ jobs:
         pattern: deb-*
         merge-multiple: true
 
+    # 1-hour AWS credentials for the role vars.AWS_ROLE_ARN (no long-lived keys);
+    # the action exports AWS_ACCESS_KEY_ID/SECRET/SESSION_TOKEN for deb-s3 and aws
+    - name: 🔐 AWS credentials (OIDC)
+      uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      with:
+        role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+        aws-region: us-west-2
+
     # deb-s3 files each package under its own architecture (binary-amd64,
     # binary-arm64)
     - name: 📤 Upload to every codename
       env:
-        ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID }}
-        SECRET_ACCESS_KEY: ${{ secrets.SECRET_ACCESS_KEY }}
         LANG: C.UTF-8
         LC_ALL: C.UTF-8
       run: |
@@ -280,7 +290,6 @@ jobs:
           sudo gem install deb-s3
           for codename in bookworm jammy noble; do
             deb-s3 upload --s3-region=us-west-2 --bucket packages.o1test.net --lock --preserve-versions \
-              --access-key-id="$ACCESS_KEY_ID" --secret-access-key="$SECRET_ACCESS_KEY" \
               --cache-control=max-age=120 --component stable --codename "$codename" ./minimina_*.deb
           done
 
@@ -293,14 +302,11 @@ jobs:
 
     - name: 📤 Upload to every codename of the signed repo
       env:
-        ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID }}
-        SECRET_ACCESS_KEY: ${{ secrets.SECRET_ACCESS_KEY }}
         LANG: C.UTF-8
         LC_ALL: C.UTF-8
       run: |
           for codename in bookworm jammy noble; do
             deb-s3 upload --s3-region=us-west-2 --bucket "$SIGNED_REPO" --lock --preserve-versions \
-              --access-key-id="$ACCESS_KEY_ID" --secret-access-key="$SECRET_ACCESS_KEY" \
               --sign="$SIGNING_KEY_ID" --cache-control=no-store,no-cache,must-revalidate \
               --component stable --codename "$codename" ./minimina_*.deb
           done
@@ -308,9 +314,6 @@ jobs:
     # the repo is served by CloudFront, which would keep handing out the old
     # package lists
     - name: 🧹 Refresh the signed repo's package lists
-      env:
-        AWS_ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.SECRET_ACCESS_KEY }}
       run: |
           id=$(aws cloudfront list-distributions --output text \
             --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, '$SIGNED_REPO')].Id")
