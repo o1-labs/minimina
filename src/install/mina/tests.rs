@@ -108,7 +108,7 @@ impl Runner for FakeDpkg {
 
 fn noble() -> Source {
     Source {
-        repository: Repository::default(),
+        repository: KnownRepository::default().into(),
         channel: Channel::default(),
         codename: "noble".into(),
         arch: "amd64".into(),
@@ -212,7 +212,11 @@ fn a_corrupt_download_is_rejected() {
     let tools = tempfile::tempdir().unwrap();
     let mut repo = FakeRepo::default().with(&noble(), &["4.0.2-84b8d96"]);
     // the index lies about the first package
-    let url = Repository::default().index_url("noble", &Channel::default(), "amd64");
+    let url = Repository::from(KnownRepository::default()).index_url(
+        "noble",
+        &Channel::default(),
+        "amd64",
+    );
     let index = String::from_utf8(repo.files[&url].clone()).unwrap();
     let first = sha(b"mina-generic");
     repo.files
@@ -249,7 +253,7 @@ fn an_unknown_channel_lists_the_channels() {
     let tools = tempfile::tempdir().unwrap();
     let mut repo = FakeRepo::default().with(&noble(), &["4.0.4-c9e2eac"]);
     repo.files.insert(
-        Repository::default().release_url("noble"),
+        Repository::from(KnownRepository::default()).release_url("noble"),
         b"Codename: noble\nComponents: alpha stable\n".to_vec(),
     );
     let nightly = Source {
@@ -311,6 +315,6 @@ fn an_install_records_its_repository() {
     std::fs::write(&file, record.to_string()).unwrap();
     assert_eq!(
         resolve(tools.path(), "5.0.0-alpha1").unwrap().repository,
-        Repository::default()
+        Repository::from(KnownRepository::default())
     );
 }

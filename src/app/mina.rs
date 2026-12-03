@@ -191,7 +191,7 @@ fn networks_using(dirs: &DirectoryManager, installed: &Installed) -> Result<Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cli::{Channel, ExecutionMode};
+    use crate::cli::{Channel, ExecutionMode, KnownRepository};
     use crate::runner::fake::FakeRunner;
     use anyhow::bail;
 
@@ -213,7 +213,7 @@ mod tests {
         std::fs::write(dir.join(mina::BIN_DIR).join("mina"), "").unwrap();
         let installed = Installed {
             version: version.into(),
-            repository: Default::default(),
+            repository: KnownRepository::default().into(),
             channel: Channel::default(),
             codename: "noble".into(),
             packages: vec![],

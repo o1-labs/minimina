@@ -20,7 +20,7 @@ struct FakeRepo {
 impl FakeRepo {
     fn source() -> Source {
         Source {
-            repository: Repository::default(),
+            repository: KnownRepository::default().into(),
             channel: Channel::default(),
             codename: "noble".into(),
             arch: apt::host_arch().unwrap().into(),

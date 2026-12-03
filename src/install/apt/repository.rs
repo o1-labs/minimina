@@ -17,10 +17,6 @@ pub struct Repository {
 }
 
 impl Repository {
-    /// The repository mina packages are installed from by default
-    /// ([`KnownRepository::O1test`](super::KnownRepository::O1test)).
-    pub const O1TEST: &str = "https://packages.o1test.net";
-
     pub fn new(url: &str) -> Self {
         Repository {
             url: url.trim_end_matches('/').to_string(),
@@ -43,12 +39,6 @@ impl Repository {
     }
 }
 
-impl Default for Repository {
-    fn default() -> Self {
-        Repository::new(Self::O1TEST)
-    }
-}
-
 impl std::fmt::Display for Repository {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.url)
@@ -58,10 +48,11 @@ impl std::fmt::Display for Repository {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::install::apt::KnownRepository;
 
     #[test]
     fn urls() {
-        let repo = Repository::default();
+        let repo = Repository::from(KnownRepository::O1test);
         let alpha: Channel = "alpha".parse().unwrap();
         assert_eq!(
             repo.release_url("noble"),

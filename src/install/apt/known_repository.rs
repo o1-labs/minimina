@@ -19,7 +19,7 @@ pub enum KnownRepository {
 impl KnownRepository {
     pub fn url(self) -> &'static str {
         match self {
-            KnownRepository::O1test => Repository::O1TEST,
+            KnownRepository::O1test => "https://packages.o1test.net",
             KnownRepository::Stable => "https://stable.apt.packages.minaprotocol.com",
             KnownRepository::Unstable => "https://unstable.apt.packages.minaprotocol.com",
         }
@@ -51,8 +51,8 @@ mod tests {
     fn names_and_urls() {
         assert_eq!(KnownRepository::default().to_string(), "o1test");
         assert_eq!(
-            Repository::from(KnownRepository::default()),
-            Repository::default()
+            Repository::from(KnownRepository::default()).release_url("noble"),
+            "https://packages.o1test.net/dists/noble/Release"
         );
         assert_eq!(
             Repository::from(KnownRepository::Unstable).release_url("bookworm"),

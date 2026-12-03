@@ -8,7 +8,7 @@ mod error;
 
 pub use error::RosettaCliError;
 
-use super::apt::{self, Channel, Entry, Repository};
+use super::apt::{self, Channel, Entry, KnownRepository};
 use super::dpkg::{self, DPKG_DEB};
 use super::mina::{Fetch, Source};
 use super::requirement::require;
@@ -60,7 +60,7 @@ fn dir(tools_root: &Path) -> PathBuf {
 fn host_source(os_release: &Path) -> Result<Source, RosettaCliError> {
     let host = |cause| RosettaCliError::Host { cause };
     Ok(Source {
-        repository: Repository::default(),
+        repository: KnownRepository::default().into(),
         channel: Channel::default(),
         codename: apt::host_codename(os_release).map_err(host)?,
         arch: apt::host_arch().map_err(host)?.to_string(),
