@@ -1,4 +1,5 @@
 use super::{Channel, Entry};
+use serde::{Deserialize, Serialize};
 
 /// A Debian repository: the URLs of its files.
 ///
@@ -7,13 +8,17 @@ use super::{Channel, Entry};
 /// <url>/dists/<codename>/<channel>/binary-<arch>/Packages     Index
 /// <url>/<Filename of an Index entry>                          a deb
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Recorded as its URL.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
 pub struct Repository {
     url: String,
 }
 
 impl Repository {
-    /// The repository mina packages are installed from.
+    /// The repository mina packages are installed from by default
+    /// ([`KnownRepository::O1test`](super::KnownRepository::O1test)).
     pub const O1TEST: &str = "https://packages.o1test.net";
 
     pub fn new(url: &str) -> Self {

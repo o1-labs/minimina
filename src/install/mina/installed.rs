@@ -1,5 +1,5 @@
 use super::{root, MinaError, BIN_DIR, INSTALL_FILE};
-use crate::install::apt::{self, Channel, Dependency, PackageVersion};
+use crate::install::apt::{self, Channel, Dependency, PackageVersion, Repository};
 use anyhow::{Context as _, Result};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -9,6 +9,10 @@ use std::path::{Path, PathBuf};
 pub struct Installed {
     /// Version of the packages (`4.0.2-84b8d96`), also the directory name.
     pub version: String,
+    /// Where the packages came from (installs made before it was recorded
+    /// came from the default repository).
+    #[serde(default)]
+    pub repository: Repository,
     pub channel: Channel,
     pub codename: String,
     /// `<package> <version>` of each unpacked deb.

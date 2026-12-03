@@ -256,7 +256,10 @@ pub mod node {
 /// What `minimina mina ...` prints: the install records of
 /// [`crate::install::mina`], with what the user needs from them.
 pub mod mina {
-    use crate::install::{apt::Channel, mina};
+    use crate::install::{
+        apt::{Channel, Repository},
+        mina,
+    };
     use serde::Serialize;
 
     /// An install record, with the directory to pass as `--bin-path`.
@@ -306,6 +309,7 @@ pub mod mina {
 
     #[derive(Debug, Serialize, PartialEq)]
     pub struct Available {
+        pub repository: Repository,
         pub channel: Channel,
         pub codename: String,
         pub versions: Vec<AvailableVersion>,

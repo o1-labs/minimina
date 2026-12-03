@@ -4,7 +4,7 @@ use crate::{
     cli::{MinaCheckArgs, MinaCommand, MinaListArgs, MinaSourceArgs, MinaUninstallArgs},
     directory_manager::DirectoryManager,
     install::{
-        apt::{self, Dependency, Repository},
+        apt::{self, Dependency},
         mina::{self, Fetch, Installed, MinaError, Requirements, Source},
     },
     network_meta::NetworkMeta,
@@ -89,7 +89,7 @@ fn recorded_or_indexed_depends(
         return Ok(installed.depends.clone());
     }
     let source = Source {
-        repository: Repository::default(),
+        repository: installed.repository.clone(),
         channel: installed.channel.clone(),
         codename: installed.codename.clone(),
         arch: apt::host_arch()?.to_string(),
@@ -123,6 +123,7 @@ fn available(
     let source = source(args, Path::new(apt::OS_RELEASE))?;
     let versions = source.index(fetch)?.versions();
     Ok(output::Available {
+        repository: source.repository,
         channel: source.channel,
         codename: source.codename,
         versions: versions
@@ -156,7 +157,7 @@ fn uninstall(dirs: &DirectoryManager, args: &MinaUninstallArgs) -> Result<output
 
 fn source(args: &MinaSourceArgs, os_release: &Path) -> Result<Source> {
     Ok(Source {
-        repository: Repository::default(),
+        repository: args.repository.into(),
         channel: args.channel.clone(),
         codename: match &args.codename {
             Some(codename) => codename.clone(),
@@ -212,6 +213,7 @@ mod tests {
         std::fs::write(dir.join(mina::BIN_DIR).join("mina"), "").unwrap();
         let installed = Installed {
             version: version.into(),
+            repository: Default::default(),
             channel: Channel::default(),
             codename: "noble".into(),
             packages: vec![],
@@ -275,6 +277,7 @@ mod tests {
             let cmd = MinaCommand::List(MinaListArgs {
                 available,
                 source: MinaSourceArgs {
+                    repository: Default::default(),
                     channel: Channel::default(),
                     codename: Some("noble".into()),
                 },
@@ -295,6 +298,7 @@ mod tests {
         let os_release = dir.path().join("os-release");
         std::fs::write(&os_release, "VERSION_CODENAME=bookworm\n").unwrap();
         let args = MinaSourceArgs {
+            repository: Default::default(),
             channel: "alpha".parse().unwrap(),
             codename: None,
         };

@@ -51,6 +51,7 @@ impl Source {
             1 => Ok(found.remove(0)),
             0 => Err(MinaError::NotAvailable {
                 wanted: wanted.to_string(),
+                repository: self.repository.clone(),
                 channel: self.channel.clone(),
                 codename: self.codename.clone(),
                 elsewhere: self.codenames_with(fetch, wanted),

@@ -1,7 +1,7 @@
 //! [`install`] against a fake repository and a fake `dpkg-deb`.
 
 use super::*;
-use crate::install::apt::{self, Channel, Repository, PACKAGES};
+use crate::install::apt::{self, Channel, KnownRepository, Repository, PACKAGES};
 use crate::runner::Runner;
 use anyhow::{Context as _, Result};
 use sha2::{Digest, Sha256};
@@ -238,7 +238,8 @@ fn a_missing_version_says_where_it_is() {
         .to_string();
     assert_eq!(
         err,
-        "mina 4.0.2 is not in the stable channel for noble; available for: jammy; \
+        "mina 4.0.2 is not in the stable channel of https://packages.o1test.net for noble; \
+         available for: jammy; \
          noble has: 4.0.4-c9e2eac"
     );
 }
@@ -267,5 +268,49 @@ fn an_unknown_channel_lists_the_channels() {
     assert_eq!(
         err,
         "https://packages.o1test.net has no channel nightly for noble; channels: alpha, stable"
+    );
+}
+
+#[test]
+fn an_install_records_its_repository() {
+    let tools = tempfile::tempdir().unwrap();
+    let unstable = Source {
+        repository: KnownRepository::Unstable.into(),
+        codename: "bookworm".into(),
+        ..noble()
+    };
+    let repo = FakeRepo::default().with(&unstable, &["5.0.0-alpha1-7abde8d"]);
+
+    let (installed, _) = install(
+        tools.path(),
+        &FakeDpkg::default(),
+        &repo,
+        "5.0.0-alpha1",
+        &unstable,
+    )
+    .unwrap();
+    assert!(repo
+        .fetched
+        .borrow()
+        .iter()
+        .all(|url| url.starts_with("https://unstable.apt.packages.minaprotocol.com/")));
+    assert_eq!(
+        resolve(tools.path(), "5.0.0-alpha1").unwrap().repository,
+        unstable.repository
+    );
+
+    // an install recorded before the repository was came from the default one
+    let file = installed.dir.join(INSTALL_FILE);
+    let mut record: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(
+        record["repository"],
+        "https://unstable.apt.packages.minaprotocol.com"
+    );
+    record.as_object_mut().unwrap().remove("repository");
+    std::fs::write(&file, record.to_string()).unwrap();
+    assert_eq!(
+        resolve(tools.path(), "5.0.0-alpha1").unwrap().repository,
+        Repository::default()
     );
 }
