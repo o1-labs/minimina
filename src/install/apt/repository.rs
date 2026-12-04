@@ -1,4 +1,5 @@
 use super::{Channel, Entry};
+use serde::{Deserialize, Serialize};
 
 /// A Debian repository: the URLs of its files.
 ///
@@ -7,15 +8,15 @@ use super::{Channel, Entry};
 /// <url>/dists/<codename>/<channel>/binary-<arch>/Packages     Index
 /// <url>/<Filename of an Index entry>                          a deb
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Recorded as its URL.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
 pub struct Repository {
     url: String,
 }
 
 impl Repository {
-    /// The repository mina packages are installed from.
-    pub const O1TEST: &str = "https://packages.o1test.net";
-
     pub fn new(url: &str) -> Self {
         Repository {
             url: url.trim_end_matches('/').to_string(),
@@ -38,12 +39,6 @@ impl Repository {
     }
 }
 
-impl Default for Repository {
-    fn default() -> Self {
-        Repository::new(Self::O1TEST)
-    }
-}
-
 impl std::fmt::Display for Repository {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.url)
@@ -53,10 +48,11 @@ impl std::fmt::Display for Repository {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::install::apt::KnownRepository;
 
     #[test]
     fn urls() {
-        let repo = Repository::default();
+        let repo = Repository::from(KnownRepository::O1test);
         let alpha: Channel = "alpha".parse().unwrap();
         assert_eq!(
             repo.release_url("noble"),

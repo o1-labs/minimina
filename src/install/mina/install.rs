@@ -48,6 +48,7 @@ pub fn install(
     }
     let installed = Installed {
         version: release.version.clone(),
+        repository: source.repository.clone(),
         channel: source.channel.clone(),
         codename: source.codename.clone(),
         packages: release
@@ -84,8 +85,9 @@ fn unpack(
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
     info!(
-        "Installing mina {} from {} {} ({} MiB to download)",
+        "Installing mina {} from {} {} {} ({} MiB to download)",
         release.version,
+        source.repository,
         source.channel,
         source.codename,
         release.size() >> 20

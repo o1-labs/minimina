@@ -786,6 +786,7 @@ hardfork test runs two). Nothing is installed system-wide and no root is needed.
 minimina mina list --available                 # installed versions, and those of the channel
 minimina mina install 4.0.2                    # or 4.0.2-84b8d96, or latest
 minimina mina install latest --channel alpha   # a channel of packages.o1test.net; stable by default
+minimina mina install 5.0.0-alpha1 --repository unstable --channel unstable --codename bookworm
 minimina mina upgrade                          # install the newest version of the channel
 minimina mina uninstall 4.0.2                  # refused while a network runs it, unless --force
 minimina mina check 4.0.2                      # what this host lacks to run it
@@ -793,11 +794,16 @@ minimina mina check 4.0.2                      # what this host lacks to run it
 minimina --mina-version 4.0.2 network create -n local --spec net.toml   # implies --mode native
 ```
 
-- The packages come from https://packages.o1test.net: `--channel` is one of
-  its apt components (`stable`, `unstable`, `alpha`, `beta`, ...; an unknown
-  one lists those the codename has), for the codename of the host
-  (`VERSION_CODENAME` in `/etc/os-release`; `--codename` overrides).
-  A version that is missing names the codenames that have it.
+- The packages come from one of three repositories, `--repository`:
+  `o1test` (https://packages.o1test.net, the default), `stable`
+  (https://stable.apt.packages.minaprotocol.com) or `unstable`
+  (https://unstable.apt.packages.minaprotocol.com). There is no option for
+  another URL. The install records the repository it came from.
+- `--channel` is one of the repository's apt components (`stable`,
+  `unstable`, `alpha`, `beta`, ...; an unknown one lists those the codename
+  has), for the codename of the host (`VERSION_CODENAME` in
+  `/etc/os-release`; `--codename` overrides). A version that is missing names
+  the codenames that have it.
 - Every deb is checked against the SHA-256 of the repository index. An
   interrupted install leaves no version behind; the next one starts again.
 - `--mina-version` takes the binaries of the install, as `--bin-path

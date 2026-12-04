@@ -1,5 +1,5 @@
 use super::{root, MinaError, BIN_DIR, INSTALL_FILE};
-use crate::install::apt::{self, Channel, Dependency, PackageVersion};
+use crate::install::apt::{self, Channel, Dependency, KnownRepository, PackageVersion, Repository};
 use anyhow::{Context as _, Result};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -9,6 +9,9 @@ use std::path::{Path, PathBuf};
 pub struct Installed {
     /// Version of the packages (`4.0.2-84b8d96`), also the directory name.
     pub version: String,
+    /// Where the packages came from.
+    #[serde(default = "recorded_before_the_repository")]
+    pub repository: Repository,
     pub channel: Channel,
     pub codename: String,
     /// `<package> <version>` of each unpacked deb.
@@ -19,6 +22,12 @@ pub struct Installed {
     pub depends: Vec<Dependency>,
     #[serde(skip)]
     pub dir: PathBuf,
+}
+
+/// The repository of an install recorded before minimina recorded it: the
+/// default one, the only one there was.
+fn recorded_before_the_repository() -> Repository {
+    KnownRepository::default().into()
 }
 
 impl Installed {

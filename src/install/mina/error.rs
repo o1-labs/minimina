@@ -17,11 +17,12 @@ pub enum MinaError {
         what: &'static str,
         versions: Vec<String>,
     },
-    #[error("mina {wanted} is not in the {channel} channel for {codename}{}{}",
+    #[error("mina {wanted} is not in the {channel} channel of {repository} for {codename}{}{}",
         listed("; available for: ", .elsewhere, ""),
         listed(&format!("; {codename} has: "), .recent, ""))]
     NotAvailable {
         wanted: String,
+        repository: Repository,
         channel: Channel,
         codename: String,
         /// Other codenames whose index has it.
