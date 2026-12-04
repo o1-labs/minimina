@@ -258,7 +258,7 @@ jobs:
       # mina's signed repo; apt checks it with the key mina's own packages are
       # signed with, so it needs no [trusted=yes]
       SIGNED_REPO: stable.apt.packages.minaprotocol.com
-      SIGNING_KEY_ID: 386E9DAC378726A48ED5CE56ADB30D9ACE02F414
+      SIGNING_KEY_ID: 2A4A3C2EA71741282514B3335EFF11C0EF0BEEC8
 
     steps:
     - uses: actions/download-artifact@v4
