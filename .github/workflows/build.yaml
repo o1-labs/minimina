@@ -293,11 +293,17 @@ jobs:
               --cache-control=max-age=120 --component stable --codename "$codename" ./minimina_*.deb
           done
 
+    # the armored private key is kept in AWS Secrets Manager
+    # (vars.DEBIAN_SIGNING_KEY_SECRET, its name or ARN), readable only by the
+    # role above; it is piped straight into gpg, never into a variable or the log
     - name: 🔑 Import the signing key
+      # -eo pipefail: a failed read fails the step, not just an empty import
+      shell: bash
       env:
-        DEBIAN_SIGNING_KEY: ${{ secrets.DEBIAN_SIGNING_KEY }}
+        SIGNING_KEY_SECRET: ${{ vars.DEBIAN_SIGNING_KEY_SECRET }}
       run: |
-          echo "$DEBIAN_SIGNING_KEY" | gpg --batch --import
+          aws secretsmanager get-secret-value --secret-id "$SIGNING_KEY_SECRET" \
+            --query SecretString --output text | gpg --batch --import
           gpg --batch --list-secret-keys "$SIGNING_KEY_ID"
 
     - name: 📤 Upload to every codename of the signed repo
