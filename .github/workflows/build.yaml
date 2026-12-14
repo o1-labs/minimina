@@ -256,7 +256,8 @@ jobs:
     environment: package
     permissions:
       contents: read
-      # OIDC token for AWS: the role trusts only this repo's "package" environment
+      # OIDC tokens for AWS and Google Cloud: both trust only this repo's
+      # "package" environment
       id-token: write
     env:
       # mina's signed repo; apt checks it with the key mina's own packages are
@@ -293,17 +294,31 @@ jobs:
               --cache-control=max-age=120 --component stable --codename "$codename" ./minimina_*.deb
           done
 
-    # the armored private key is kept in AWS Secrets Manager
-    # (vars.DEBIAN_SIGNING_KEY_SECRET, its name or ARN), readable only by the
-    # role above; it is piped straight into gpg, never into a variable or the log
+    # The signing key is the one mina's own packages are signed with, kept in
+    # Google Cloud Secret Manager. A 15-minute token of the service account
+    # minimina-publish, which may read only that secret; o1-labs/gitops-infrastructure
+    # lets only a v* tag run of this workflow, in the "package" environment,
+    # use it. No credentials file is written to the workspace.
+    - name: 🔐 Google Cloud token (OIDC)
+      id: gcp
+      uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      with:
+        workload_identity_provider: projects/1020762690228/locations/global/workloadIdentityPools/github-actions/providers/github
+        service_account: minimina-publish@o1labs-192920.iam.gserviceaccount.com
+        token_format: access_token
+        create_credentials_file: false
+        access_token_lifetime: 900s
+
+    # piped straight into gpg, never into a variable or the log; the listing
+    # fails unless the secret holds SIGNING_KEY_ID
     - name: 🔑 Import the signing key
       # -eo pipefail: a failed read fails the step, not just an empty import
       shell: bash
       env:
-        SIGNING_KEY_SECRET: ${{ vars.DEBIAN_SIGNING_KEY_SECRET }}
+        CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.gcp.outputs.access_token }}
       run: |
-          aws secretsmanager get-secret-value --secret-id "$SIGNING_KEY_SECRET" \
-            --query SecretString --output text | gpg --batch --import
+          gcloud secrets versions access latest --secret o1labsDebianRepoKey \
+            --project o1labs-192920 | gpg --batch --import
           gpg --batch --list-secret-keys "$SIGNING_KEY_ID"
 
     - name: 📤 Upload to every codename of the signed repo
